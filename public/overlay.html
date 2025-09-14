@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Donate Overlay</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      overflow: hidden;
+      font-family: "Segoe UI", sans-serif;
+    }
+
+    #alert {
+      position: absolute;
+      bottom: -200px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.8);
+      color: #fff;
+      padding: 20px 40px;
+      border-radius: 16px;
+      font-size: 26px;
+      font-weight: bold;
+      text-align: center;
+      min-width: 350px;
+      display: none;
+      animation: slideUp 5s ease forwards;
+    }
+
+    #alert img {
+      width: 80px;
+      height: 80px;
+      margin-bottom: 10px;
+    }
+
+    .amount {
+      font-size: 30px;
+      color: #ffd700;
+    }
+
+    @keyframes slideUp {
+      0% { bottom: -200px; opacity: 0; }
+      10% { bottom: 50%; opacity: 1; transform: translate(-50%, -50%); }
+      90% { bottom: 50%; opacity: 1; }
+      100% { bottom: -200px; opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="alert">
+    <img src="https://media.giphy.com/media/5GoVLqeAOo6PK/giphy.gif" alt="celebrate">
+    <div id="text"></div>
+  </div>
+
+  <audio id="donateSound" preload="auto">
+    <source src="https://www.myinstants.com/media/sounds/cash-register-sound.mp3" type="audio/mpeg">
+  </audio>
+
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+  <script>
+    const socket = io();
+
+    const alertBox = document.getElementById("alert");
+    const textBox = document.getElementById("text");
+    const donateSound = document.getElementById("donateSound");
+
+    let queue = [];
+    let isShowing = false;
+
+    function showAlert(data) {
+      isShowing = true;
+      textBox.innerHTML = `
+        🎉 <b>${data.name}</b> vừa donate 
+        <span class="amount">${data.amount}₫</span><br>
+        💬 "${data.message || 'Không có lời nhắn'}"
+      `;
+      alertBox.style.display = "block";
+
+      donateSound.currentTime = 0;
+      donateSound.play().catch(e => console.log("⚠️ Lỗi âm thanh:", e));
+
+      setTimeout(() => {
+        alertBox.style.display = "none";
+        isShowing = false;
+
+        if (queue.length > 0) {
+          const next = queue.shift();
+          setTimeout(() => showAlert(next), 500);
+        }
+      }, 5000);
+    }
+
+    socket.on("newDonate", (data) => {
+      if (isShowing) {
+        queue.push(data);
+      } else {
+        showAlert(data);
+      }
+    });
+  </script>
+</body>
+</html>
